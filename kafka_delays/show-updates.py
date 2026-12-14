@@ -22,7 +22,7 @@ for message in consumer:
         continue
 
     if trip_id in last_status:
-        print("Updated train : ", new_data["route"], "|", status)
+        print("Updated train : ", trip_id,"|",new_data["route"], "|", status)
     else:
-        print("New train : ", new_data["route"], "|", status)
+        print("New train : ", trip_id,"|",new_data["route"], "|", status)
     last_status[trip_id] = status

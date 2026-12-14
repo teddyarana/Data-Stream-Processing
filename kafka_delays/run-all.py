@@ -7,10 +7,14 @@ import threading
 import time
 
 folder = os.path.dirname(os.path.abspath(__file__))
-kafka_folder = os.path.expanduser("~/kafka_2.13-3.8.0/kafka_2.13-3.8.0")
+try:
+    kafka_folder = os.path.expanduser("~/kafka_2.13-3.8.0")
+except:
+    kafka_folder = os.path.expanduser("~/kafka_2.13-3.8.0/kafka_2.13-3.8.0")
+
 session = "kafka"
 
-consumers = ["show-alerts.py", "show-updates.py"]
+consumers = ["show-alerts.py", "show-updates.py","embed-alerts.py"]
 producers = ["ingest-alerts.py", "ingest-updates.py"]
 
 

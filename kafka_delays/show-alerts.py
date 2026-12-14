@@ -14,4 +14,4 @@ for message in consumer:
         print("Updated alert : ", new_data["header"])
     else:
         seen_alerts.append(new_data["id"])
-        print("New alert : ", new_data["header"], "|", new_data["description"], "|", new_data["cause"], "|", len(new_data["trips"]), "trains concerned")
+        print(new_data)

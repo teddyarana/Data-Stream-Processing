@@ -55,9 +55,11 @@ while True:
                 stop = update.stop_time_update[0]
                 stop_id = stop.stop_id
                 if stop.HasField("departure"):
-                    delay = stop.departure.delay
+                    if stop.departure.delay>0:
+                        delay = stop.departure.delay
                 elif stop.HasField("arrival"):
-                    delay = stop.arrival.delay
+                    if stop.arrival.delay>0:    
+                        delay = stop.arrival.delay
 
             stop_name = stop_names.get(stop_id, stop_id)
             if stop_name == "":

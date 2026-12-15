@@ -1,13 +1,13 @@
 import chromadb
 
-client = chromadb.PersistentClient(path="./chroma_db")
+client = chromadb.HttpClient(host="localhost", port=8000)
 print(client.list_collections())
 
 col = client.get_collection("alerts")
 
-print(col.count())   # nombre d'éléments
-print(col.peek())    # aperçu des 10 premiers éléments
+print(col.count())
+print(col.peek())
 
-tout = col.get()     # tout récupérer (ids, documents, metadatas)
+tout = col.get(limit=20)
 for id_, doc, meta in zip(tout["ids"], tout["documents"], tout["metadatas"]):
-    print(id_, "|", doc, "|", meta)
+    print(id_, "|", doc[:150], "|", meta)

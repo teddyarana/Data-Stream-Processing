@@ -1,0 +1,11 @@
+route_id,agency_id,route_short_name,route_long_name,route_desc,route_type,route_url,route_color,route_text_color
+FR:Line::0c436faa-ccd8-4cb5-9b79-1c8a701364c4:,5111,C3,Grasse - Cannes - Nice - Vintimille,,2,,0749FF,FFFFFF
+FR:Line::B10C45A0-C32C-4232-85F2-4BB81B810084:,1187,K7,Paris - Lyon P D,,2,,BF005F,FFFFFF
+FR:Line::9302e13e-8434-45ce-a5bc-9fe445fd95bc:,1187,K4,PARIS - MULHOUSE,,2,,BF005F,FFFFFF
+FR:Line::BAF1DE9A-72EC-4064-8BE9-C4EFF292CB6A:,1187,631B,Paris - Marseille - Toulon TGV,,2,,,
+FR:Line::6831fb72-94d3-417c-915f-b9656db78b1a:,1187,F41+,41+. Libourne - Bordeaux - Arcachon,,2,,7468AC,FFFFFF
+FR:Line::04343a9d-34d6-4020-b500-2501e4609400:,1187,C33,Sarrebourg - Strasbourg - Sélestat,,2,,0749FF,FFFFFF
+FR:Line::97E911FA-C8F2-4861-AD3C-C36CF4750A49:,1187,C1,ROUEN - VERNON - PARIS,,2,,0749FF,FFFFFF
+FR:Line::D6BAEC78-815E-4C9A-BC66-2B9D2C00E41F:,1187,401A,Paris - Brest TGV,,2,,,
+FR:Line::6c285671-9f9c-44db-80ac-068653b4e95a:,1187,C40+,Remiremont - Luxembourg et Lunéville - Luxembourg,,2,,0F5B95,FFFFFF
+FR:Line::96809d68-f37d-4e68-ac3c-3c0540f4e2f2:,5111,C13,Les Arcs - Cannes - Nice - Menton,,2,,0749FF,FFFFFF

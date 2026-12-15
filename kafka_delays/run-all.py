@@ -5,26 +5,70 @@ import subprocess
 import sys
 import threading
 import time
+from kafka.admin import KafkaAdminClient, NewTopic
 
 folder = os.path.dirname(os.path.abspath(__file__))
 try:
-    kafka_folder = os.path.expanduser("~/kafka_2.13-3.8.0")
-except:
     kafka_folder = os.path.expanduser("~/kafka_2.13-3.8.0/kafka_2.13-3.8.0")
+except:
+    kafka_folder = os.path.expanduser("~/kafka_2.13-3.8.0")
 
 session = "kafka"
 
-consumers = ["show-alerts.py", "show-updates.py","embed-alerts.py"]
+consumers = ["show-alerts.py", "show-updates.py", "embed-alerts.py", "monitoring.py", "../rag/ask-question.py"]
 producers = ["ingest-alerts.py", "ingest-updates.py"]
 
+topic_names = ["sncf-alerts", "sncf-delays"]
 
-def broker_is_up():
+
+def port_is_up(port):
     try:
-        connection = socket.create_connection(("localhost", 9092), timeout=1)
+        connection = socket.create_connection(("localhost", port), timeout=1)
         connection.close()
         return True
     except OSError:
         return False
+
+
+def broker_is_up():
+    return port_is_up(9092)
+
+
+def ask_yes_no(question):
+    while True:
+        answer = input(question + " (y/n) : ").strip().lower()
+        if answer == "y" or answer == "yes":
+            return True
+        if answer == "n" or answer == "no":
+            return False
+
+
+def prepare_topics(delete):
+    admin = KafkaAdminClient(bootstrap_servers="localhost:9092")
+
+    if delete:
+        for name in topic_names:
+            if name in admin.list_topics():
+                admin.delete_topics([name])
+
+        waited = 0
+        while waited < 30:
+            remaining = []
+            for name in topic_names:
+                if name in admin.list_topics():
+                    remaining.append(name)
+            if len(remaining) == 0:
+                break
+            time.sleep(1)
+            waited += 1
+
+    new_topics = []
+    for name in topic_names:
+        if name not in admin.list_topics():
+            new_topics.append(NewTopic(name=name, num_partitions=1, replication_factor=1))
+    if len(new_topics) > 0:
+        admin.create_topics(new_topics)
+    admin.close()
 
 
 def tmux(*arguments):
@@ -101,22 +145,41 @@ if len(selected) > 0:
     producers = [name for name in producers if name in selected]
 
 broker = None
+chroma = None
 processes = []
 
 try:
     if not broker_is_up():
-        print("Starting Kafka broker (logs in broker.log)")
-        log = open(os.path.join(folder, "broker.log"), "w")
-        broker = subprocess.Popen([kafka_folder + "/bin/kafka-server-start.sh", kafka_folder + "/config/kraft/server.properties"], stdout=log, stderr=log)
+        print("Starting Kafka broker")
+        broker = subprocess.Popen([kafka_folder + "/bin/kafka-server-start.sh", kafka_folder + "/config/kraft/server.properties"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         waited = 0
         while not broker_is_up() and waited < 60:
             time.sleep(1)
             waited += 1
         if not broker_is_up():
-            print("Kafka broker did not start, see broker.log")
+            print("Kafka broker did not start, run bin/kafka-server-start.sh by hand to see the error")
             sys.exit(1)
     else:
         print("Kafka broker already running")
+
+    delete = ask_yes_no("Delete the old messages of the topics {} ?".format(topic_names))
+    prepare_topics(delete)
+
+    if "embed-alerts.py" in consumers or "../rag/ask-question.py" in consumers:
+        if not port_is_up(8000):
+            print("Starting Chroma server")
+            chroma_path = os.path.join(folder, "..", "rag", "chroma_db")
+            chroma_program = os.path.join(os.path.dirname(sys.executable), "chroma")
+            chroma = subprocess.Popen([chroma_program, "run", "--path", chroma_path, "--port", "8000"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            waited = 0
+            while not port_is_up(8000) and waited < 60:
+                time.sleep(1)
+                waited += 1
+            if not port_is_up(8000):
+                print("Chroma server did not start, run chroma run --path ../rag/chroma_db by hand to see the error")
+                sys.exit(1)
+        else:
+            print("Chroma server already running")
 
     if use_tmux:
         print("Opening tmux, one pane per script (Ctrl+b then d to quit and stop everything)")
@@ -125,6 +188,9 @@ try:
         if "--here" not in arguments:
             print("tmux not installed (sudo apt install tmux), all outputs in this terminal")
         for name in consumers:
+            if name == "../rag/ask-question.py":
+                print("{} needs a keyboard, run it by hand in another terminal".format(name))
+                continue
             processes.append(start_in_this_terminal(name))
         time.sleep(8)
         for name in producers:
@@ -141,6 +207,9 @@ finally:
         process.terminate()
     if use_tmux:
         tmux("kill-session", "-t", session)
+    if chroma is not None:
+        chroma.terminate()
+        chroma.wait()
     if broker is not None:
         broker.terminate()
         broker.wait()

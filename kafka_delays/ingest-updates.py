@@ -12,14 +12,15 @@ topic_name = "sncf-delays"
 producer = KafkaProducer(bootstrap_servers="localhost:9092", value_serializer=str.encode)
 
 route_names = {}
-file_routes = open("../sncf_info/routes.txt", encoding="utf-8")
+file_routes = open("../sncf_info/routes_small.txt", encoding="utf-8")
 for row in csv.DictReader(file_routes):
     route_names[row["route_id"]] = row["route_short_name"] + " " + row["route_long_name"]
 
 train_routes = {}
 file_trips = open("../sncf_info/trips.txt", encoding="utf-8")
 for row in csv.DictReader(file_trips):
-    train_routes[row["trip_headsign"]] = row["route_id"]
+    if row["route_id"] in route_names:
+        train_routes[row["trip_headsign"]] = row["route_id"]
 
 stop_names = {}
 file_stops = open("../sncf_info/stops.txt", encoding="utf-8")
@@ -34,6 +35,7 @@ while True:
     feed.ParseFromString(response.content)
 
     sent = 0
+    ignored = 0
 
     for entity in feed.entity:
         if  entity.HasField("trip_update"):
@@ -43,9 +45,10 @@ while True:
             number = trip_id.split("F")[0]
             number = re.sub(r"\D", "", number)
             route_id = train_routes.get(number, "")
-            route_name = route_names.get(route_id, trip_id)
-            if route_name == "":
-                route_name = "$$$"
+            if route_id == "":
+                ignored += 1
+                continue
+            route_name = route_names[route_id]
 
             canceled = update.trip.schedule_relationship == gtfs_realtime_pb2.TripDescriptor.CANCELED
 
@@ -70,6 +73,6 @@ while True:
                 producer.send(topic_name, json.dumps(output))
                 sent += 1
 
-    print("Cycle {} : {} sent to topic: {}".format(i, sent, topic_name))
+    print("Cycle {} : {} sent to topic: {}, {} trains ignored (line not in routes_small)".format(i, sent, topic_name, ignored))
     i += 1
     time.sleep(60)

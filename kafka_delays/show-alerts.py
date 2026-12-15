@@ -1,5 +1,6 @@
 from kafka import KafkaConsumer
 import json
+import time
 
 topic_name = "sncf-alerts"
 
@@ -11,7 +12,7 @@ for message in consumer:
     new_data = json.loads(message.value)
 
     if new_data["id"] in seen_alerts:
-        print("Updated alert : ", new_data["header"])
+        print("[{}] Updated alert : ".format(time.strftime("%H:%M", time.localtime(message.timestamp / 1000))), new_data["header"])
     else:
         seen_alerts.append(new_data["id"])
-        print(new_data)
+        print("[{}]".format(time.strftime("%H:%M", time.localtime(message.timestamp / 1000))), new_data)

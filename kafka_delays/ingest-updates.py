@@ -73,6 +73,6 @@ while True:
                 producer.send(topic_name, json.dumps(output))
                 sent += 1
 
-    print("Cycle {} : {} sent to topic: {}, {} trains ignored (line not in routes_small)".format(i, sent, topic_name, ignored))
+    print("[{}] Cycle {} : {} sent to topic: {}, {} trains ignored (line not in routes_small)".format(time.strftime("%H:%M"), i, sent, topic_name, ignored))
     i += 1
     time.sleep(60)

@@ -1,5 +1,6 @@
 from kafka import KafkaConsumer
 import json
+import time
 
 topic_name = "sncf-delays"
 
@@ -22,7 +23,7 @@ for message in consumer:
         continue
 
     if trip_id in last_status:
-        print("Updated train : ", trip_id,"|",new_data["route"], "|", status)
+        print("[{}] Updated train : ".format(time.strftime("%H:%M", time.localtime(message.timestamp / 1000))), trip_id,"|",new_data["route"], "|", status)
     else:
-        print("New train : ", trip_id,"|",new_data["route"], "|", status)
+        print("[{}] New train : ".format(time.strftime("%H:%M", time.localtime(message.timestamp / 1000))), trip_id,"|",new_data["route"], "|", status)
     last_status[trip_id] = status

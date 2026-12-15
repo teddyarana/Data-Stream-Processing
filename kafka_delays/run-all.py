@@ -210,6 +210,8 @@ try:
         else:
             print("Chroma server already running")
 
+        subprocess.run([sys.executable, "-u", os.path.join(folder, "..", "rag", "clean-db.py")], cwd=os.path.join(folder, "..", "rag"))
+
     if use_tmux:
         print("Opening tmux, one pane per script (Ctrl+b then d to quit and stop everything)")
         run_with_tmux()

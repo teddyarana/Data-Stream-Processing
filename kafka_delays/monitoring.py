@@ -1,5 +1,6 @@
 import chromadb
 from kafka import KafkaConsumer
+import hashlib
 import json
 import time
 
@@ -21,7 +22,10 @@ while True:
             if b'"trip_id"' not in message.value:
                 continue
             new_data = json.loads(message.value)
-            key = new_data["id"] + "|" + new_data["trip_id"] + "|" + str(message.timestamp)
+            if new_data["end"] != 0 and new_data["end"] < time.time() - 24 * 3600:
+                continue
+            text = "Updates on the train " + new_data["trip_id"] + " on the route " + new_data["route_name"] + ". The reason is that " + new_data["header"] + " " + new_data["description"]
+            key = new_data["trip_id"] + "|" + hashlib.md5(text.encode()).hexdigest()
             topic_keys[key] = new_data["id"]
 
     if time.time() - last_print < 10:
@@ -31,7 +35,7 @@ while True:
     try:
         embedded_keys = set(collection.get(include=[])["ids"])
     except Exception:
-        print("[{}] Chroma server not reachable".format(time.strftime("%H:%M:%S")))
+        print("[{}] Chroma server not reachable".format(time.strftime("%H:%M")))
         continue
 
     waiting_messages = 0
@@ -42,4 +46,4 @@ while True:
             waiting_alerts.add(topic_keys[key])
 
     total = len(topic_keys)
-    print("[{}] Waiting to be embedded : {} messages from {} alerts (embedded {} / {})".format(time.strftime("%H:%M:%S"), waiting_messages, len(waiting_alerts), total - waiting_messages, total))
+    print("[{}] Waiting to be embedded : {} messages from {} alerts (embedded {} / {})".format(time.strftime("%H:%M"), waiting_messages, len(waiting_alerts), total - waiting_messages, total))

@@ -123,7 +123,7 @@ while True:
             producer.send(topic_name, message)
             count += 1
 
-    print("Cycle {} : {} messages sent to topic: {}".format(i, count, topic_name))
-    print("Ignored : {} empty alerts, {} alerts without train, {} messages without line".format(empty, no_train, no_route))
+    print("[{}] Cycle {} : {} messages sent to topic: {}".format(time.strftime("%H:%M"), i, count, topic_name))
+    print("[{}] Ignored : {} empty alerts, {} alerts without train, {} messages without line".format(time.strftime("%H:%M"), empty, no_train, no_route))
     i += 1
     time.sleep(60)

@@ -11,15 +11,29 @@ while True:
     if question.strip() == "":
         continue
 
+    try:
+        total = collection.count()
+    except Exception as error:
+        print("Chroma server not reachable : {}".format(error))
+        continue
+
+    if total == 0:
+        print("The collection is empty, embed-alerts has not indexed anything yet")
+        continue
+
     now = int(time.time())
-    results = collection.query(
-        query_texts=[question],
-        n_results=3,
-        where={"$or": [{"end": 0}, {"end": {"$gt": now}}]}
-    )
+    try:
+        results = collection.query(
+            query_texts=[question],
+            n_results=3,
+            where={"$or": [{"end": 0}, {"end": {"$gt": now}}]}
+        )
+    except Exception as error:
+        print("Search failed : {}".format(error))
+        continue
 
     if len(results["ids"][0]) == 0:
-        print("No alert found")
+        print("No active alert found ({} documents in the collection, all expired)".format(total))
         continue
 
     for i in range(len(results["ids"][0])):

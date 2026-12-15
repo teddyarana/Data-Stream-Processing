@@ -1,5 +1,6 @@
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -69,6 +70,20 @@ def prepare_topics(delete):
     if len(new_topics) > 0:
         admin.create_topics(new_topics)
     admin.close()
+
+
+def stop_gently(process, name):
+    process.terminate()
+    try:
+        process.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        print("{} does not stop, killing it".format(name))
+        process.kill()
+        process.wait()
+
+
+def stop_requested(signal_number, frame):
+    sys.exit(0)
 
 
 def tmux(*arguments):
@@ -148,6 +163,9 @@ broker = None
 chroma = None
 processes = []
 
+signal.signal(signal.SIGTERM, stop_requested)
+signal.signal(signal.SIGHUP, stop_requested)
+
 try:
     if not broker_is_up():
         print("Starting Kafka broker")
@@ -167,8 +185,16 @@ try:
 
     if "embed-alerts.py" in consumers or "../rag/ask-question.py" in consumers:
         if not port_is_up(8000):
-            print("Starting Chroma server")
             chroma_path = os.path.join(folder, "..", "rag", "chroma_db")
+            if os.path.exists(chroma_path):
+                if ask_yes_no("Delete the Chroma database (the alerts will be embedded again) ?"):
+                    shutil.rmtree(chroma_path)
+                    admin = KafkaAdminClient(bootstrap_servers="localhost:9092")
+                    try:
+                        admin.delete_consumer_groups(["embed-alerts"])
+                    except Exception:
+                        pass
+            print("Starting Chroma server")
             chroma_program = os.path.join(os.path.dirname(sys.executable), "chroma")
             chroma = subprocess.Popen([chroma_program, "run", "--path", chroma_path, "--port", "8000"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             waited = 0
@@ -203,13 +229,13 @@ except KeyboardInterrupt:
     print("Stopping")
 
 finally:
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
     for process in processes:
-        process.terminate()
+        stop_gently(process, "script")
     if use_tmux:
         tmux("kill-session", "-t", session)
+        time.sleep(2)
     if chroma is not None:
-        chroma.terminate()
-        chroma.wait()
+        stop_gently(chroma, "Chroma")
     if broker is not None:
-        broker.terminate()
-        broker.wait()
+        stop_gently(broker, "Kafka")

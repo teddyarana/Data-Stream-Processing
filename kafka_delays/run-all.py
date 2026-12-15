@@ -127,7 +127,10 @@ def run_with_tmux():
     for row_number in range(len(rows)):
         name = rows[row_number][0]
         if row_number == 0:
-            pane = tmux_output("new-session", "-d", "-P", "-F", "#{pane_id}", "-s", session, "-x", "220", "-y", "60", "-c", folder, pane_command(name))
+            options = []
+            if os.environ.get("GEMINI_API_KEY"):
+                options = ["-e", "GEMINI_API_KEY=" + os.environ["GEMINI_API_KEY"]]
+            pane = tmux_output("new-session", "-d", "-P", "-F", "#{pane_id}", "-s", session, "-x", "220", "-y", "60", "-c", folder, *options, pane_command(name))
         else:
             pane = tmux_output("split-window", "-v", "-l", "70%", "-P", "-F", "#{pane_id}", "-t", first_panes[0], "-c", folder, pane_command(name))
         tmux("select-pane", "-t", pane, "-T", name)
